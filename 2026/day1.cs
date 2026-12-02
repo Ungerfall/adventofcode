@@ -11,8 +11,8 @@ using Microsoft.Extensions.Configuration;
 
 /*
   !!! Set adventofcode_ga and adventofcode_session in dotnet user-secrets
-  dotnet user-secrets set "adventofcode_ga" "<secret>" --file /<year>/secrets.cs
-  dotnet user-secrets set "adventofcode_session" "<secret>" --file /<year>/secrets.cs
+  dotnet user-secrets set "adventofcode_ga" "<secret>" --id 01a232d1-cc8b-7c72-a3dc-1c12bce5fd27
+  dotnet user-secrets set "adventofcode_session" "<secret>" --id 01a232d1-cc8b-7c72-a3dc-1c12bce5fd27
   
   folder structure
   
