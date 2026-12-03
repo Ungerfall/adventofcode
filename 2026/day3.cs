@@ -25,9 +25,9 @@ using Microsoft.Extensions.Configuration;
 
 const int year = 2026;
 const int day = 3;
-//string[] input = GetInputLines(year, day);
+string[] input = GetInputLines(year, day);
 // uncomment to debug sample. Copy and save sample to /year/input/day.sample.txt
-string[] input = File.ReadAllLines(Path.Combine(Directory.GetParent(GetScriptPath()).FullName, "input", $"{day}.sample.txt"));
+//string[] input = File.ReadAllLines(Path.Combine(Directory.GetParent(GetScriptPath()).FullName, "input", $"{day}.sample.txt"));
 
 int rows = input.Length;
 int cols = input[0].Length;
@@ -75,15 +75,7 @@ void part1()
 void part2()
 {
     List<(int row, int col)> trees = [];
-    HashSet<(
-            int leftRow,
-            int leftCol,
-            int rightRow,
-            int rightCol,
-            int bottomLeftRow,
-            int bottomLeftCol,
-            int bottomRightRow,
-            int bottomRightCol)> squares = [];
+    int count = 0;
     for (int row = 0; row < rows; row++)
     {
         for (int col = 0; col < cols; col++)
@@ -106,7 +98,7 @@ void part2()
             }
 
             (int rightTopRow, int rightTopCol) = trees[j];
-            if (rightTopRow < leftTopRow || rightTopCol < leftTopCol)
+            if (rightTopRow < leftTopRow || rightTopCol <= leftTopCol)
             {
                 continue;
             }
@@ -124,25 +116,12 @@ void part2()
 
             if (input[leftBottomRow][leftBottomCol] == TREE && input[rightBottomRow][rightBottomCol] == TREE)
             {
-                squares.Add((
-                            leftTopRow,
-                            leftTopCol,
-                            rightTopRow,
-                            rightTopCol,
-                            leftBottomRow,
-                            leftBottomCol,
-                            rightBottomRow,
-                            rightBottomCol));
+                count++;
             }
         }
     }
 
-    foreach (var t in squares)
-    {
-        Console.WriteLine(t);
-    }
-
-    Console.WriteLine(squares.Count);
+    Console.WriteLine(count);
 }
 
 static string GetScriptPath([CallerFilePath] string path = "") => path;
