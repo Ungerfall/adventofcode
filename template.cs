@@ -4,6 +4,8 @@
 
 #:property UserSecretsId=01a232d1-cc8b-7c72-a3dc-1c12bce5fd27
 
+#:include utils.cs
+
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Configuration;

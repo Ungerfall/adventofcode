@@ -4,8 +4,11 @@
 
 #:property UserSecretsId=01a232d1-cc8b-7c72-a3dc-1c12bce5fd27
 
+#:include utils.cs
+
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using Microsoft.Extensions.Configuration;
 
 /*
@@ -25,16 +28,15 @@ using Microsoft.Extensions.Configuration;
 
 const int year = 2026;
 const int day = 4;
-string[] input = GetInputLines(year, day);
+//string[] input = GetInputLines(year, day);
 // uncomment to debug sample. Copy and save sample to /year/input/day.sample.txt
-//string[] input = File.ReadAllLines(Path.Combine(Directory.GetParent(GetScriptPath()).FullName, "input", $"{day}.sample.txt"));
+string[] input = File.ReadAllLines(Path.Combine(Directory.GetParent(GetScriptPath()).FullName, "input", $"{day}.sample.txt"));
 
 const char UNKNOWN = '?';
 part1();
-Console.ReadLine();
 part2();
 
-void fewest(IEnumerable<string> barcodes, bool isSecondPart = false)
+void fewest(IEnumerable<string> barcodes)
 {
     int total = 0;
     foreach (string barcode in barcodes)
@@ -101,15 +103,45 @@ void fewest(IEnumerable<string> barcodes, bool isSecondPart = false)
                 min = Math.Min(min, candidate.Length);
                 break;
             }
-
-            if (isSecondPart)
-            {
-                Console.WriteLine(candidates.Count);
-            }
         }
 
         checked { total += min; }
-        ;
+    }
+
+    Console.WriteLine(total);
+}
+void fewest2(IEnumerable<string> barcodes)
+{
+    int total = 0;
+    foreach (string barcode in barcodes)
+    {
+        for (int i = 0; i < barcode.Length; i++)
+        {
+            bool valid = true;
+            for (int j = 0; j < barcode.Length; j++)
+            {
+                char left = barcode[j % (i + 1)];
+                char right = barcode[j];
+                Console.WriteLine(new{barcode, left, right});
+                if (left == UNKNOWN || right == UNKNOWN)
+                {
+                    continue;
+                }
+
+                if (left != right)
+                {
+                    valid = false;
+                    break;
+                }
+            }
+
+            if (valid)
+            {
+                Console.WriteLine(i + 1);
+                checked { total += (i + 1); }
+                break;
+            }
+        }
     }
 
     Console.WriteLine(total);
@@ -120,7 +152,10 @@ void part1()
 }
 void part2()
 {
-    fewest([string.Concat(input)], isSecondPart: true);
+    // are there modulo/reminder/GCD solutions?
+    fewest2(input);
+    //Console.ReadLine();
+    //fewest2([string.Concat(input)]);
 }
 
 static string GetScriptPath([CallerFilePath] string path = "") => path;
