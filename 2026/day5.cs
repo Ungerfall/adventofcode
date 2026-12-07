@@ -32,6 +32,7 @@ string[] input = GetInputLines(year, day);
 // uncomment to debug sample. Copy and save sample to /year/input/day.sample.txt
 //string[] input = File.ReadAllLines(Path.Combine(Directory.GetParent(GetScriptPath()).FullName, "input", $"{day}.sample.txt"));
 
+
 part1();
 part2();
 
@@ -39,14 +40,46 @@ void part1()
 {
     foreach (string line in input)
     {
-        string[] buttons = line.Split(' ');
-        HashSet<int> outcomes = [];
-        Queue<(int index, int display)> bfs = [];
-        for (int i = 0; i < buttons.Length; i++)
-        {
-            bfs.Enqueue((i, 0));
-        }
+        Button[] buttons = line
+            .Split(' ')
+            .Select(x =>
+            {
+                (string type, int? p1, int? p2) = x switch
+                {
+                    var btn when btn.StartsWith("[*") => ("MUL", int.Parse(btn[2..^1]), (int?)null),
+                    var btn when btn.StartsWith("[/") => ("DIV", int.Parse(btn[2..^1]), (int?)null),
+                    var btn when btn.IndexOf("->") is var replace && replace >= 0
+                        => ("REPLACE", int.Parse(btn[1..replace]), int.Parse(btn[(replace + 2)..^1])),
+                    "[oct]" => ("OCT", (int?)null, (int?)null),
+                    "[bksp]" => ("BKSP", (int?)null, (int?)null),
+                    var btn when btn.StartsWith('[') => ("PUSH", int.Parse(btn[1..^1]), (int?)null),
+                    _ => throw new InvalidOperationException("Unknown button")
+                };
 
+                Button b = type switch
+                {
+                    "PUSH" => new(type, p1, p2, d => int.Parse(d.ToString() + p1.ToString())),
+                    "MUL" => new(type, p1, p2, d => d * p1!.Value),
+                    "DIV" => new(type, p1, p2, d => (int)Math.Floor(d / (double)p1!.Value)),
+                    "REPLACE" => new(type, p1, p2, d => int.Parse(Regex.Replace(d.ToString(), p1!.Value.ToString(), p2!.Value.ToString()))),
+                    "OCT" => new(type, p1, p2, d => int.Parse(Convert.ToString(d, 8))),
+                    "BKSP" => new(type, p1, p2, d =>
+                            {
+                                string trimmed = d.ToString()[..^1];
+                                return trimmed == string.Empty
+                                    ? 0
+                                    : int.Parse(trimmed);
+                            }),
+                    _ => throw new InvalidOperationException("Unknown button type")
+                };
+
+                return b;
+            })
+        .ToArray();
+
+        HashSet<int> outcomes = [];
+        Queue<int> bfs = [];
+        bfs.Enqueue(0);
         int depth = 1;
         while (bfs.Count > 0)
         {
@@ -58,54 +91,18 @@ void part1()
             int count = bfs.Count;
             for (int i = 0; i < count; i++)
             {
-                (int index, int display) = bfs.Dequeue();
-                string button = buttons[index];
-                Console.WriteLine(new{index, display, button});
-                if (button.StartsWith("[*"))
+                int display = bfs.Dequeue();
+                Console.WriteLine(new { display });
+
+                foreach (Button btn in buttons)
                 {
-                    display *= int.Parse(button[2..^1]);
-                }
-                else if (button.StartsWith("[/"))
-                {
-                    display = (int)Math.Floor(display / double.Parse(button[2..^1]));
-                }
-                else if (button.IndexOf("->") is var replace && replace >= 0)
-                {
-                    string from = button[1..replace];
-                    string to = button[(replace + 2)..^1];
-                    display = int.Parse(Regex.Replace(display.ToString(), from, to));
-                }
-                else if (button.Equals("[oct]"))
-                {
-                    display = int.Parse(Convert.ToString(display, 8));
-                }
-                else if (button.Equals("[bksp]"))
-                {
-                    string trimmed = display.ToString()[..^1];
-                    display = trimmed == string.Empty
-                        ? 0
-                        : int.Parse(trimmed);
-                }
-                else
-                {
-                    if (display == 0)
+                    int newDisplay = btn.Press(display);
+                    Console.WriteLine(new{depth, newDisplay, btn.Type});
+                    if (outcomes.Add(newDisplay))
                     {
-                        display = int.Parse(button[1..^1]);
-                    }
-                    else
-                    {
-                        int number = int.Parse(button[1..^1]);
-                        display =  int.Parse(display.ToString() + number.ToString());
+                        bfs.Enqueue(newDisplay);
                     }
                 }
-
-                outcomes.Add(display);
-                for (int j = 0; j < buttons.Length; j++)
-                {
-                    bfs.Enqueue((j, display));
-                }
-
-                Console.WriteLine(new{index, display, button});
             }
 
             depth++;
@@ -118,7 +115,63 @@ void part2()
 {
     foreach (string line in input)
     {
+        Button[] buttons = line
+            .Split(' ')
+            .Select(x =>
+            {
+                (string type, int? p1, int? p2) = x switch
+                {
+                    var btn when btn.StartsWith("[*") => ("MUL", int.Parse(btn[2..^1]), (int?)null),
+                    var btn when btn.StartsWith("[/") => ("DIV", int.Parse(btn[2..^1]), (int?)null),
+                    var btn when btn.IndexOf("->") is var replace && replace >= 0
+                        => ("REPLACE", int.Parse(btn[1..replace]), int.Parse(btn[(replace + 2)..^1])),
+                    "[oct]" => ("OCT", (int?)null, (int?)null),
+                    "[bksp]" => ("BKSP", (int?)null, (int?)null),
+                    var btn when btn.StartsWith('[') => ("PUSH", int.Parse(btn[1..^1]), (int?)null),
+                    _ => throw new InvalidOperationException("Unknown button")
+                };
 
+                Button b = type switch
+                {
+                    "PUSH" => new(type, p1, p2, d => int.Parse(d.ToString() + p1.ToString())),
+                    "MUL" => new(type, p1, p2, d => d * p1!.Value),
+                    "DIV" => new(type, p1, p2, d => (int)Math.Floor(d / (double)p1!.Value)),
+                    "REPLACE" => new(type, p1, p2, d => int.Parse(Regex.Replace(d.ToString(), p1!.Value.ToString(), p2!.Value.ToString()))),
+                    "OCT" => new(type, p1, p2, d => int.Parse(Convert.ToString(d, 8))),
+                    "BKSP" => new(type, p1, p2, d =>
+                            {
+                                string trimmed = d.ToString()[..^1];
+                                return trimmed == string.Empty
+                                    ? 0
+                                    : int.Parse(trimmed);
+                            }),
+                    _ => throw new InvalidOperationException("Unknown button type")
+                };
+
+                return b;
+            })
+        .ToArray();
+
+        Queue<int> bfs = [];
+        HashSet<int> seen = [];
+        bfs.Enqueue(0);
+        while (bfs.Count > 0)
+        {
+            int display = bfs.Dequeue();
+            foreach (Button btn in buttons)
+            {
+                //Console.WriteLine((display, btn.Type, btn.Placeholder1, btn.Placeholder2));
+                int newValue = btn.Press(display);
+                newValue = (newValue <= 9999) ? newValue : display;
+
+                if (seen.Add(newValue))
+                {
+                    bfs.Enqueue(newValue);
+                }
+            }
+        }
+
+        Console.WriteLine(seen.Sum());
     }
 }
 
@@ -156,3 +209,5 @@ static string[] GetInputLines(int year, int day)
         return File.ReadLines(input).ToArray();
     }
 }
+
+record struct Button(string Type, int? Placeholder1, int? Placeholder2, Func<int, int> Press);
