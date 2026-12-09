@@ -13,6 +13,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Configuration;
+using static AdventOfCode2026Extensions;
 
 /*
   !!! Set adventofcode_ga and adventofcode_session in dotnet user-secrets
@@ -114,19 +115,86 @@ void part1()
         }
     }
 
-    Console.WriteLine(string.Join(Environment.NewLine, distance.Select(d => $"[{d.Key}]: {string.Join(',', d.Value)}")));
-    Console.WriteLine((firstCorner, oppositeCorner, thirdCorner));
+    //Console.WriteLine(string.Join(Environment.NewLine, distance.Select(d => $"[{d.Key}]: {string.Join(',', d.Value)}")));
+    //Console.WriteLine((firstCorner, oppositeCorner, thirdCorner));
     Console.WriteLine(middle);
 }
 void part2()
 {
-    foreach (string line in input)
+    Regex pattern = new(@"\d+");
+    Span<int> ids = stackalloc int[16];
+    Dictionary<int, HashSet<int>> adjacency = [];
+    int i = 0;
+    foreach (ReadOnlySpan<char> line in input)
     {
+        i = 0;
+        foreach (var match in pattern.EnumerateMatches(line))
+        {
+            ids[i] = int.Parse(line.Slice(match.Index, match.Length));
+            i++;
+        }
 
+        int len = i;
+        int from = ids[0];
+        ref HashSet<int>? toSet = ref CollectionsMarshal.GetValueRefOrAddDefault(adjacency, from, out bool _);
+        toSet ??= [];
+        foreach (int id in ids.Slice(1, len - 1))
+        {
+            toSet.Add(id);
+            ref HashSet<int>? fromSet = ref CollectionsMarshal.GetValueRefOrAddDefault(adjacency, id, out bool _);
+            fromSet ??= [];
+            fromSet.Add(from);
+        }
     }
+
+    int targetId = 2026;
+    //int targetId = 7;
+    Point[] beacons = [new(30, 47), new(59, 29), new(35, 56)];
+    //Point[] beacons = [new(20, 11), new(22, 10), new(20, 12)];
+    Dictionary<int, int> distance = GetDistance(start: targetId, adjacency);
+    HashSet<Point>? candidates = null;
+    HashSet<Point> all = [];
+
+    for (i = 0; i < beacons.Length; i++)
+    {
+        Point b = beacons[i];
+        int id = i + 1;
+        int dist = distance[id];
+        int x = b.col - dist;
+        int y = b.row;
+        HashSet<Point> onRadius = [];
+        onRadius.Add(new(x, y));
+        foreach ((int dx, int dy) in new[] { (1, 1), (1, -1), (-1, -1), (-1, 1) })
+        {
+            for (int j = 0; j < dist; j++)
+            {
+                x = x + dx;
+                y = y + dy;
+                onRadius.Add(new(x, y));
+            }
+        }
+
+        //PrintOn2DGrid(50, 50, onRadius, Console.Out);
+        all.UnionWith(onRadius);
+        if (candidates is null)
+        {
+            candidates = [.. onRadius];
+        }
+        else
+        {
+            candidates.IntersectWith(onRadius);
+        }
+
+        //Console.WriteLine((new{onRadius.Count, dist, b}).ToString() + string.Join(';', onRadius));
+        //PrintOn2DGrid(50, 50, onRadius, Console.Out);
+    }
+
+    PrintOn2DGrid(100, 100, all, Console.Out);
+    Console.WriteLine(string.Join(string.Empty, candidates));
+    //Console.WriteLine(string.Join(Environment.NewLine, distance.Select(d => $"[{d.Key}]: {string.Join(',', d.Value)}")));
 }
 
-static Dictionary<int, int> GetDistance(int start, Dictionary<int, HashSet<int>> lights)
+static Dictionary<int, int> GetDistance(int start, Dictionary<int, HashSet<int>> adjacency)
 {
     Queue<int> bfs = [];
     Dictionary<int, int> distance = [];
@@ -144,7 +212,7 @@ static Dictionary<int, int> GetDistance(int start, Dictionary<int, HashSet<int>>
             }
 
             distance[id] = level;
-            foreach (int child in lights[id])
+            foreach (int child in adjacency[id])
             {
                 if (child == id)
                 {
