@@ -1,6 +1,7 @@
 #!/usr/bin/env dotnet run
 
 #:package Microsoft.Extensions.Configuration.UserSecrets@*
+#:package Dumpify@*
 
 #:property UserSecretsId=01a232d1-cc8b-7c72-a3dc-1c12bce5fd27
 
@@ -8,7 +9,9 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.Configuration;
+using Dumpify;
 
 /*
   !!! Set adventofcode_ga and adventofcode_session in dotnet user-secrets
